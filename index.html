@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>換行格式轉換器</title>
+</head>
+<body>
+
+    <h1>換行格式轉換器</h1>
+    <p>請選擇文字檔案，指定輸入與輸出的換行格式（CR、CRLF 或 LF），再下載轉換後的檔案。</p>
+
+    <!-- 檔案選取欄位 -->
+    <input type="file" id="fileInput"><br><br>
+
+    <label for="inputEol">輸入換行格式：</label>
+    <select id="inputEol">
+        <option value="auto">自動偵測</option>
+        <option value="cr">CR (\r)</option>
+        <option value="crlf">CRLF (\r\n)</option>
+        <option value="lf">LF (\n)</option>
+    </select>
+    <br><br>
+
+    <label for="outputEol">輸出換行格式：</label>
+    <select id="outputEol">
+        <option value="cr">CR (\r)</option>
+        <option value="crlf" selected>CRLF (\r\n)</option>
+        <option value="lf">LF (\n)</option>
+    </select>
+    <br><br>
+
+    <!-- 轉換與下載按鈕 -->
+    <button id="convertBtn">轉換並下載檔案</button>
+
+    <script>
+        document.getElementById('convertBtn').addEventListener('click', function() {
+            const fileInput = document.getElementById('fileInput');
+            
+            // 檢查使用者是否有選擇檔案
+            if (fileInput.files.length === 0) {
+                alert('請先選擇一個檔案！');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            const inputEol = document.getElementById('inputEol').value;
+            const outputEol = document.getElementById('outputEol').value;
+
+            // 當檔案讀取完成後執行轉換
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const eolValues = {
+                    cr: '\r',
+                    crlf: '\r\n',
+                    lf: '\n'
+                };
+                const outputLineBreak = eolValues[outputEol];
+                let normalizedText;
+
+                if (inputEol === 'auto') {
+                    // 先把 CRLF 視為一個換行，再處理剩餘的單獨 CR 或 LF。
+                    normalizedText = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+                } else {
+                    normalizedText = text.split(eolValues[inputEol]).join('\n');
+                }
+
+                const convertedText = normalizedText.replace(/\n/g, outputLineBreak);
+
+                // 建立一個新的 Blob 物件（指定純文字格式）
+                const blob = new Blob([convertedText], { type: 'text/plain;charset=utf-8' });
+                
+                // 建立隱藏的下載連結並觸發下載
+                const downloadLink = document.createElement('a');
+                downloadLink.href = URL.createObjectURL(blob);
+                downloadLink.download = file.name; // 保持原檔名
+                
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+                
+                // 釋放記憶體
+                URL.revokeObjectURL(downloadLink.href);
+            };
+
+            // 以文字格式讀取檔案
+            reader.readAsText(file);
+        });
+    </script>
+
+</body>
+</html>
